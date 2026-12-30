@@ -1,0 +1,1 @@
+const CONFIG={"APP_URL":"https://chesshelper.ai","API_URL":"https://chesshelper.ai/api/analyze","API_DEPTH":15,"RATE_LIMIT_OVERLAY":true};globalThis._cfg=CONFIG;

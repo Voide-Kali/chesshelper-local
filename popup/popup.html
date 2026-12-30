@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChessHelper.ai</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <header class="popup-header">
+      <div class="popup-brand">
+        <img src="../icons/icon48.png" alt="ChessHelper.ai" class="popup-logo">
+        <a id="brand-link" href="#" target="_blank" rel="noopener" class="popup-title-link">
+          <h1 class="popup-title">ChessHelper.ai</h1>
+        </a>
+      </div>
+      <label class="toggle-switch toggle-switch-header">
+        <input type="checkbox" id="enabled-toggle" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </header>
+
+    <!-- Auth Section: Loading State -->
+    <section id="auth-loading" class="auth-section">
+      <div class="auth-loading-spinner"></div>
+    </section>
+
+    <!-- Auth Section: Anonymous (not signed in) -->
+    <section id="auth-anonymous" class="auth-section" style="display: none;">
+      <div class="usage-card">
+        <div class="usage-label">
+          <span id="anon-usage-text">0 / 3 partidas usadas</span>
+        </div>
+        <div class="progress-bar-container">
+          <div id="anon-progress-bar" class="progress-bar" style="width: 0%"></div>
+        </div>
+        <span class="usage-sublabel">Entre para ter mais</span>
+      </div>
+      <a id="signup-btn" href="#" target="_blank" rel="noopener" class="btn btn-primary">
+        Entrar gratuitamente &rarr;
+      </a>
+      <span class="auth-sublabel">3 partidas por dia com uma conta gratuita</span>
+
+      <div class="connect-divider">
+        <span>ou</span>
+      </div>
+      <button id="connect-toggle-btn" class="btn-connect-toggle">
+        Conectar com token
+      </button>
+      <div id="connect-token-section" class="connect-token-section" style="display: none;">
+        <input type="text" id="token-input" class="token-input" placeholder="Cole o token chext_...">
+        <button id="connect-btn" class="btn btn-connect">Conectar</button>
+        <span id="connect-error" class="connect-error"></span>
+      </div>
+    </section>
+
+    <!-- Auth Section: Free Tier -->
+    <section id="auth-free" class="auth-section" style="display: none;">
+      <div class="user-greeting">
+        Olá, <span id="free-user-name"></span> <span class="badge badge-free">Grátis</span>
+      </div>
+      <div class="usage-row">
+        <span class="usage-label">Hoje: <span id="free-daily-text">0 / 3</span></span>
+        <div class="progress-bar-container">
+          <div id="free-daily-bar" class="progress-bar" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="usage-row">
+        <span class="usage-label">Esta semana: <span id="free-weekly-text">0 / 10</span></span>
+        <div class="progress-bar-container">
+          <div id="free-weekly-bar" class="progress-bar" style="width: 0%"></div>
+        </div>
+      </div>
+      <a id="upgrade-btn" href="#" target="_blank" rel="noopener" class="btn btn-primary">
+        Mudar para Pro &rarr;
+      </a>
+      <span class="auth-sublabel">Partidas ilimitadas &mdash; planos a partir de US$ 2,99/mês</span>
+    </section>
+
+    <!-- Auth Section: Pro Tier -->
+    <section id="auth-pro" class="auth-section" style="display: none;">
+      <div class="user-greeting">
+        Olá, <span id="pro-user-name"></span> <span class="badge badge-pro">PRO</span>
+      </div>
+      <div class="pro-info">
+        <span class="pro-unlimited">Partidas ilimitadas</span>
+        <span class="pro-sublabel">Sem limites diários ou semanais</span>
+      </div>
+    </section>
+
+    <main class="popup-content">
+      <section class="local-engine-panel" aria-live="polite"><strong>Análise local</strong><div id="local-engine-status">Verificando o Stockfish local…</div><button id="local-engine-retry" type="button">Verificar novamente</button></section>
+      <details class="local-engine-panel"><summary>Metas de xadrez</summary><div class="setting-description">Lista manual; as conquistas oficiais são concedidas pelos sites.</div><select id="goal-site"><option>Chess.com</option><option>Lichess</option></select><input id="goal-text" type="text" maxlength="140" placeholder="Descreva uma meta"><button type="button" id="goal-add">Adicionar meta</button><div id="goal-list" aria-live="polite"></div></details>
+      <details class="local-engine-panel"><summary>Conversa com a IA</summary><div id="chess-chat-log" class="chess-chat-log" aria-live="polite"></div><textarea id="chess-chat-input" rows="2" placeholder="Por que essa jogada?" maxlength="1000"></textarea><button id="chess-chat-send" type="button">Perguntar à IA</button><button id="chess-chat-clear" type="button">Limpar conversa</button><div class="setting-description">IA local experimental; confira as respostas.</div></details>
+      <section class="settings-section"><div class="setting-row"><div class="setting-label"><label for="weak-game-toggle">Modo de jogo fraco</label><span class="setting-description">Reduz a força do Stockfish até você desativar. Não garante derrota.</span></div><label class="toggle-switch"><input type="checkbox" id="weak-game-toggle"><span class="toggle-slider"></span></label></div></section>
+
+      <!-- Analysis Toggle Section -->
+      <section class="settings-section">
+        <div class="setting-row">
+          <div class="setting-label">
+            <label for="analysis-toggle">Análise</label>
+            <span class="setting-description">Mostrar a melhor jogada no tabuleiro</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="analysis-toggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Depth / ELO Section -->
+      <section class="settings-section">
+        <div class="setting-row setting-row-vertical">
+          <div class="setting-label">
+            <label for="depth-input">Força do motor</label>
+            <span class="setting-description">Estimativa visual, não uma medição real de ELO</span>
+          </div>
+          <div class="input-with-value">
+            <input type="range" id="depth-input" min="1" max="20" value="15" class="range-input">
+            <span id="depth-value" class="input-value">~2600</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Autoplay Section -->
+      <section class="settings-section">
+        <div class="setting-row">
+          <div class="setting-label">
+            <label for="autoplay-toggle">Jogada automática</label>
+            <span class="setting-description">Jogar automaticamente as sugestões</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="autoplay-toggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Autoplay Delay Settings -->
+      <section class="settings-section autoplay-settings" id="autoplay-settings">
+        <!-- Variação de tempo Toggle -->
+        <div class="setting-row">
+          <div class="setting-label">
+            <label for="variation-toggle">Variação de tempo</label>
+            <span class="setting-description">Variar o tempo entre jogadas</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="variation-toggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <!-- Tempo mínimo (shown when variation enabled) -->
+        <div class="setting-row setting-row-vertical" id="delay-min-section">
+          <div class="setting-label">
+            <label for="delay-min-input">Tempo mínimo</label>
+            <span class="setting-description">Menor tempo para jogar (ms)</span>
+          </div>
+          <div class="input-with-value">
+            <input type="range" id="delay-min-input" min="100" max="3000" value="500" step="100" class="range-input">
+            <span id="delay-min-value" class="input-value">500ms</span>
+          </div>
+        </div>
+
+        <!-- Tempo máximo (shown when variation enabled) -->
+        <div class="setting-row setting-row-vertical" id="delay-max-section">
+          <div class="setting-label">
+            <label for="delay-max-input">Tempo máximo</label>
+            <span class="setting-description">Maior tempo para jogar (ms)</span>
+          </div>
+          <div class="input-with-value">
+            <input type="range" id="delay-max-input" min="500" max="10000" value="2000" step="100" class="range-input">
+            <span id="delay-max-value" class="input-value">2000ms</span>
+          </div>
+        </div>
+
+        <!-- Tempo fixo (shown when variation disabled) -->
+        <div class="setting-row setting-row-vertical" id="delay-fixed-section" style="display: none;">
+          <div class="setting-label">
+            <label for="delay-input">Tempo fixo</label>
+            <span class="setting-description">Espera antes de jogar (ms)</span>
+          </div>
+          <div class="input-with-value">
+            <input type="range" id="delay-input" min="100" max="5000" value="1000" step="100" class="range-input">
+            <span id="delay-value" class="input-value">1000ms</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Antidetect Section -->
+      <section class="settings-section">
+        <div class="setting-row">
+          <div class="setting-label">
+            <label for="antidetect-toggle">Variação de jogadas</label>
+            <span class="setting-description">Jogar ocasionalmente uma jogada mais fraca (em laranja)</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="antidetect-toggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Antidetect Interval Settings -->
+      <section class="settings-section antidetect-settings" id="antidetect-settings">
+        <div class="setting-row setting-row-vertical">
+          <div class="setting-label">
+            <label for="antidetect-min-input">Intervalo mínimo</label>
+            <span class="setting-description">Menor número de jogadas entre jogadas mais fracas</span>
+          </div>
+          <div class="input-with-value">
+            <input type="range" id="antidetect-min-input" min="1" max="15" value="5" class="range-input">
+            <span id="antidetect-min-value" class="input-value">5</span>
+          </div>
+        </div>
+        <div class="setting-row setting-row-vertical">
+          <div class="setting-label">
+            <label for="antidetect-max-input">Intervalo máximo</label>
+            <span class="setting-description">Maior número de jogadas entre jogadas mais fracas</span>
+          </div>
+          <div class="input-with-value">
+            <input type="range" id="antidetect-max-input" min="2" max="20" value="6" class="range-input">
+            <span id="antidetect-max-value" class="input-value">6</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="popup-footer">
+      <!-- Account footer (shown when signed in) -->
+      <div id="account-footer" class="account-footer" style="display: none;">
+        <span id="account-email" class="account-email"></span>
+        <button id="signout-btn" class="btn-signout">Sair da conta</button>
+      </div>
+      <!-- Status indicator (shown when not signed in) -->
+      <div id="status" class="status-indicator">
+        <span class="status-dot"></span>
+        <span class="status-text">Pronto</span>
+      </div>
+      <!-- DOM health indicator -->
+      <div id="dom-health" class="dom-health" style="display: none;" title="Clique para ver detalhes">
+        <span id="dom-health-dot" class="dom-health-dot"></span>
+        <span id="dom-health-text" class="dom-health-text"></span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="../config.js"></script>
+  <script src="popup.js"></script>
+  <script src="local-status.js"></script>
+  <script src="weak-game.js"></script>
+  <script src="../lib/chess.min.js"></script>
+  <script src="chess-chat.js"></script>
+  <script src="goals.js"></script>
+</body>
+</html>

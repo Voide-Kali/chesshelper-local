@@ -1,0 +1,82 @@
+{
+  "manifest_version": 3,
+  "name": "ChessHelper.ai",
+  "version": "1.0.12",
+  "minimum_chrome_version": "109",
+  "homepage_url": "https://chesshelper.ai",
+  "description": "Analyzes chess positions on chess.com and lichess.org using ChessHelper AI engine and displays recommended moves as visual overlays",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "notifications",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "*://*.chess.com/*",
+    "*://*.lichess.org/*",
+    "https://chesshelper.ai/*",
+    "https://www.chesshelper.ai/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.lichess.org/*"
+      ],
+      "js": [
+        "content/lichess-trusted-events.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://*.chess.com/*",
+        "*://*.lichess.org/*"
+      ],
+      "js": [
+        "config.js",
+        "lib/chess.min.js",
+        "content/position-utils.js",
+        "content/board-pick.js",
+        "content/canvas-board.js",
+        "content/content.js",
+        "content/paywall-plans.js",
+        "content/overlay.js"
+      ],
+      "css": [
+        "content/styles.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "*://chesshelper.ai/extension/*",
+        "*://www.chesshelper.ai/extension/*"
+      ],
+      "js": [
+        "content-connect.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "ChessHelper.ai",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self';"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
